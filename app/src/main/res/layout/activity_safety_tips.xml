@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F8F5FF"
+    android:fillViewport="true"
+    android:overScrollMode="never">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#EEF3F8"
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingTop="32dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="32dp">
+
+        <!-- Title -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="💡 Safety Tips &amp; Guides"
+            android:textColor="#0D47A1"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="24dp"
+            android:text="Essential guidelines to keep you and your family protected."
+            android:textColor="#777087"
+            android:textSize="14sp" />
+
+        <!-- Card 1: Personal Safety -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:background="#FFFFFF"
+            android:elevation="3dp"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="🚶 Personal Safety in Public"
+                android:textColor="#352653"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="• Stay aware of your surroundings; avoid looking at your phone while walking alone at night.\n• Keep emergency contacts on speed dial or use SafeBuddy's 1-Tap SOS.\n• Trust your instincts — if a situation feels unsafe, move into a well-lit public area immediately."
+                android:textColor="#554B68"
+                android:textSize="13sp" />
+
+        </LinearLayout>
+
+        <!-- Card 2: Kids & Home Safety -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:background="#FFFFFF"
+            android:elevation="3dp"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="🏠 Home &amp; Kids Protection"
+                android:textColor="#352653"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="• Teach children their guardian's full name, home address, and emergency phone number.\n• Establish a 'safe word' with your kids for unexpected pickups.\n• Always lock all doors and windows, even when popping out for a short errand."
+                android:textColor="#554B68"
+                android:textSize="13sp" />
+
+        </LinearLayout>
+
+        <!-- Card 3: Road & Driving Safety -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:background="#FFFFFF"
+            android:elevation="3dp"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="🚗 Road &amp; Vehicle Safety"
+                android:textColor="#352653"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="• Always wear your seatbelt and ensure child safety locks are enabled.\n• In case of a vehicle breakdown, pull over to the shoulder, turn on hazard lights, and stay inside with doors locked.\n• If involved in an accident, use SafeBuddy's 'Report Accident' tool immediately."
+                android:textColor="#554B68"
+                android:textSize="13sp" />
+
+        </LinearLayout>
+
+        <!-- Card 4: Emergency Response Protocols -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp"
+            android:background="#FFFFFF"
+            android:elevation="3dp"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="🚨 Medical &amp; First Aid Emergency"
+                android:textColor="#352653"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="• Keep a first aid kit at home and in your car at all times.\n• Perform CPR or basic bleeding control if trained while waiting for paramedics.\n• Stay calm and speak clearly when providing location details to emergency dispatchers."
+                android:textColor="#554B68"
+                android:textSize="13sp" />
+
+        </LinearLayout>
+
+        <!-- Done / Return Button -->
+        <Button
+            android:id="@+id/btnBackToDashboard"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:backgroundTint="#0D47A1"
+            android:elevation="2dp"
+            android:text="BACK TO DASHBOARD"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+
+</ScrollView>

@@ -1,0 +1,31 @@
+<resources>
+    <string name="app_name">SafeBuddy project</string>
+    <string name="title_activity_login">LoginActivity</string>
+    <string name="prompt_email">Email</string>
+    <string name="prompt_password">Password</string>
+    <string name="action_sign_in">Sign in or register</string>
+    <string name="action_sign_in_short">Sign in</string>
+    <string name="welcome">"Welcome !"</string>
+    <string name="invalid_username">Not a valid username</string>
+    <string name="invalid_password">Password must be >5 characters</string>
+    <string name="login_failed">"Login failed"</string>
+
+    <!-- App UI Strings -->
+    <string name="forgot_password_title">Forgot Password</string>
+    <string name="forgot_password_desc">Enter your registered email address to receive password reset instructions.</string>
+    <string name="send_recovery_email">SEND RECOVERY INSTRUCTIONS</string>
+    <string name="back_to_login">Back to Login</string>
+
+    <string name="reset_password_title">Reset Password</string>
+    <string name="reset_password_desc">Enter your new secure password below.</string>
+    <string name="prompt_new_password">New Password</string>
+    <string name="prompt_confirm_password">Confirm New Password</string>
+    <string name="update_password">UPDATE PASSWORD</string>
+
+    <string name="dashboard_title">SafeBuddy Dashboard</string>
+    <string name="menu_sos">SOS Alert</string>
+    <string name="menu_report">Report Accident</string>
+    <string name="menu_tips">Safety Tips</string>
+    <string name="menu_profile">Edit Profile</string>
+    <string name="menu_logout">Logout</string>
+</resources>
