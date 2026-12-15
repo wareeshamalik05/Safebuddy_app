@@ -2,8 +2,15 @@ package com.example.safebuddyproject.data;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 
+import com.example.safebuddyproject.data.model.EmergencyContact;
 import com.example.safebuddyproject.data.model.UserProfile;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class UserManager {
 
@@ -90,5 +97,73 @@ public class UserManager {
         String sos = prefs.getString("user_" + emailKey + "_sos", "");
 
         return new UserProfile(name, email, "", guardian, sos);
+    }
+
+    public static List<EmergencyContact> getEmergencyContacts(Context context) {
+        SharedPreferences prefs = getPrefs(context);
+        String emailKey = prefs.getString(KEY_LOGGED_IN_EMAIL, "default_user");
+        int count = prefs.getInt("contacts_count_" + emailKey, -1);
+        List<EmergencyContact> contacts = new ArrayList<>();
+        if (count == -1) {
+            UserProfile profile = getLoggedInUserProfile(context);
+            if (profile != null && profile.getGuardianName() != null && !profile.getGuardianName().isEmpty()) {
+                contacts.add(new EmergencyContact("1", profile.getGuardianName(), "Guardian", profile.getSosContact()));
+            } else {
+                contacts.add(new EmergencyContact("1", "Mom", "Parent", "+1234567890"));
+                contacts.add(new EmergencyContact("2", "Dad", "Parent", "+0987654321"));
+            }
+            saveEmergencyContacts(context, contacts);
+        } else {
+            for (int i = 0; i < count; i++) {
+                String id = prefs.getString("contact_" + emailKey + "_" + i + "_id", String.valueOf(i));
+                String name = prefs.getString("contact_" + emailKey + "_" + i + "_name", "");
+                String relation = prefs.getString("contact_" + emailKey + "_" + i + "_relation", "");
+                String phone = prefs.getString("contact_" + emailKey + "_" + i + "_phone", "");
+                contacts.add(new EmergencyContact(id, name, relation, phone));
+            }
+        }
+        return contacts;
+    }
+
+    public static void saveEmergencyContacts(Context context, List<EmergencyContact> contacts) {
+        SharedPreferences prefs = getPrefs(context);
+        String emailKey = prefs.getString(KEY_LOGGED_IN_EMAIL, "default_user");
+        SharedPreferences.Editor editor = prefs.edit();
+        editor.putInt("contacts_count_" + emailKey, contacts.size());
+        for (int i = 0; i < contacts.size(); i++) {
+            EmergencyContact c = contacts.get(i);
+            editor.putString("contact_" + emailKey + "_" + i + "_id", c.getId());
+            editor.putString("contact_" + emailKey + "_" + i + "_name", c.getName());
+            editor.putString("contact_" + emailKey + "_" + i + "_relation", c.getRelationship());
+            editor.putString("contact_" + emailKey + "_" + i + "_phone", c.getPhoneNumber());
+        }
+        editor.apply();
+    }
+
+    public static boolean isInternetAvailable(Context context) {
+        ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm != null) {
+            Network network = cm.getActiveNetwork();
+            if (network != null) {
+                NetworkCapabilities capabilities = cm.getNetworkCapabilities(network);
+                return capabilities != null && (
+                        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
+                        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+                );
+            }
+        }
+        return false;
+    }
+
+    public static void saveOfflineSosRecord(Context context, String location, String timestamp) {
+        SharedPreferences prefs = getPrefs(context);
+        String emailKey = prefs.getString(KEY_LOGGED_IN_EMAIL, "default_user");
+        int offlineCount = prefs.getInt("offline_sos_count_" + emailKey, 0);
+        SharedPreferences.Editor editor = prefs.edit();
+        editor.putString("offline_sos_" + emailKey + "_" + offlineCount + "_loc", location);
+        editor.putString("offline_sos_" + emailKey + "_" + offlineCount + "_time", timestamp);
+        editor.putInt("offline_sos_count_" + emailKey, offlineCount + 1);
+        editor.apply();
     }
 }
