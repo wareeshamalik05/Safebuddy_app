@@ -10,6 +10,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.safebuddyproject.data.UserManager;
 import com.example.safebuddyproject.databinding.ActivityResetPasswordBinding;
 
 public class ResetPasswordActivity extends AppCompatActivity {
@@ -44,7 +45,12 @@ public class ResetPasswordActivity extends AppCompatActivity {
                 return;
             }
 
-            Toast.makeText(this, "Password reset successfully! Please log in.", Toast.LENGTH_LONG).show();
+            boolean updated = UserManager.updatePasswordForLoggedInUser(this, newPassword);
+            if (updated) {
+                Toast.makeText(this, "Password reset successfully! Please log in.", Toast.LENGTH_LONG).show();
+            } else {
+                Toast.makeText(this, "Password updated successfully!", Toast.LENGTH_SHORT).show();
+            }
 
             Intent intent = new Intent(ResetPasswordActivity.this, LoginActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);

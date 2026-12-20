@@ -11,6 +11,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.safebuddyproject.data.UserManager;
 import com.example.safebuddyproject.databinding.ActivityForgotPasswordBinding;
 
 public class ForgotPasswordActivity extends AppCompatActivity {
@@ -32,12 +33,18 @@ public class ForgotPasswordActivity extends AppCompatActivity {
         binding.btnSendRecovery.setOnClickListener(v -> {
             String email = binding.etForgotEmail.getText().toString().trim();
             if (email.isEmpty() || !Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                binding.etForgotEmail.setError("Please enter a valid registered email");
+                binding.etForgotEmail.setError("Please enter a valid email address");
                 binding.etForgotEmail.requestFocus();
                 return;
             }
 
-            Toast.makeText(this, "Simulated recovery instructions sent to " + email, Toast.LENGTH_LONG).show();
+            if (!UserManager.isEmailRegistered(this, email)) {
+                binding.etForgotEmail.setError("This email address is not registered");
+                binding.etForgotEmail.requestFocus();
+                return;
+            }
+
+            Toast.makeText(this, "Recovery instructions verified for " + email, Toast.LENGTH_LONG).show();
 
             // Navigate to Reset Password Screen
             Intent intent = new Intent(ForgotPasswordActivity.this, ResetPasswordActivity.class);

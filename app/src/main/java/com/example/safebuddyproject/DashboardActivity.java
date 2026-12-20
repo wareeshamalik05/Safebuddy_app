@@ -15,6 +15,7 @@ import android.widget.ScrollView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AlertDialog;
@@ -22,6 +23,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.cardview.widget.CardView;
 import androidx.core.graphics.Insets;
+import androidx.core.view.GravityCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
@@ -58,10 +60,10 @@ public class DashboardActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_dashboard);
 
-        // System Window Insets Configuration
+        // System Window Insets Configuration (Status Bar / Toolbar overlap fix)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.drawer_layout), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            v.setPadding(0, 0, 0, systemBars.bottom);
             return insets;
         });
 
@@ -71,6 +73,12 @@ public class DashboardActivity extends AppCompatActivity {
         if (getSupportActionBar() != null) {
             getSupportActionBar().setTitle("SafeBuddy Dashboard");
         }
+
+        ViewCompat.setOnApplyWindowInsetsListener(toolbar, (v, insets) -> {
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0);
+            return insets;
+        });
 
         // Setup Navigation Drawer
         drawerLayout = findViewById(R.id.drawer_layout);
@@ -139,17 +147,27 @@ public class DashboardActivity extends AppCompatActivity {
             public void onTabReselected(TabLayout.Tab tab) {}
         });
 
+        // Restore tab state during rotation
+        int savedTab = savedInstanceState != null ? savedInstanceState.getInt("selected_tab", 0) : 0;
+        if (tabLayout.getTabAt(savedTab) != null) {
+            tabLayout.selectTab(tabLayout.getTabAt(savedTab));
+        }
+
         // Dashboard Module Card Clicks
         CardView cardSos = findViewById(R.id.card_sos);
         CardView cardReportAccident = findViewById(R.id.card_report_accident);
         CardView cardSafetyTips = findViewById(R.id.card_safety_tips);
         CardView cardEditProfile = findViewById(R.id.card_edit_profile);
+        CardView cardOcrScanner = findViewById(R.id.card_ocr_scanner);
+        CardView cardSafetyWebPortal = findViewById(R.id.card_safety_web_portal);
         Button btnLogout = findViewById(R.id.btn_logout);
 
         cardSos.setOnClickListener(v -> startActivity(new Intent(DashboardActivity.this, SosActivity.class)));
         cardReportAccident.setOnClickListener(v -> startActivity(new Intent(DashboardActivity.this, ReportAccidentActivity.class)));
         cardSafetyTips.setOnClickListener(v -> startActivity(new Intent(DashboardActivity.this, SafetyTipsActivity.class)));
         cardEditProfile.setOnClickListener(v -> startActivity(new Intent(DashboardActivity.this, EditProfileActivity.class)));
+        cardOcrScanner.setOnClickListener(v -> startActivity(new Intent(DashboardActivity.this, OcrScanActivity.class)));
+        cardSafetyWebPortal.setOnClickListener(v -> startActivity(new Intent(DashboardActivity.this, SafetyWebActivity.class)));
         btnLogout.setOnClickListener(v -> performLogout());
 
         // Setup Emergency Contacts Adapter and Data Source Integration
@@ -162,6 +180,27 @@ public class DashboardActivity extends AppCompatActivity {
         registerForContextMenu(listViewContacts);
 
         btnAddContact.setOnClickListener(v -> showAddOrEditContactDialog(null));
+
+        // Modern Back Press Dispatcher for Navigation Drawer
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (drawerLayout != null && drawerLayout.isDrawerOpen(GravityCompat.START)) {
+                    drawerLayout.closeDrawer(GravityCompat.START);
+                } else {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                }
+            }
+        });
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (tabLayout != null) {
+            outState.putInt("selected_tab", tabLayout.getSelectedTabPosition());
+        }
     }
 
     private void loadEmergencyContacts() {

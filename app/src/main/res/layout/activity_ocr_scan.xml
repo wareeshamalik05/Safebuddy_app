@@ -5,6 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#EEF3F8"
+    android:gravity="center"
     android:orientation="vertical">
 
     <androidx.appcompat.widget.Toolbar
@@ -14,7 +15,7 @@
         android:background="#0D47A1"
         android:elevation="4dp"
         android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
-        app:popupTheme="@style/ThemeOverlay.AppCompat.Light" />
+        app:popupTheme="@style/ThemeOverlay.Material3.Light" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -46,12 +47,13 @@
 
             <ImageView
                 android:id="@+id/ivPreview"
-                android:layout_width="match_parent"
-                android:layout_height="220dp"
+                android:layout_width="251dp"
+                android:layout_height="183dp"
+                android:layout_gravity="center_horizontal"
                 android:layout_marginBottom="16dp"
-                android:background="#FFFFFF"
                 android:scaleType="fitCenter"
-                android:src="@drawable/safebuddy_logo" />
+                android:contentDescription="Preview"
+                app:srcCompat="@drawable/upload_photo_image" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -82,6 +84,7 @@
 
             </LinearLayout>
 
+
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -95,9 +98,9 @@
                 android:id="@+id/tvOcrResult"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="120dp"
                 android:background="#FFFFFF"
                 android:elevation="2dp"
+                android:minHeight="120dp"
                 android:padding="16dp"
                 android:text="No text extracted yet. Choose an image and tap 'Scan AI OCR'."
                 android:textColor="#222222"

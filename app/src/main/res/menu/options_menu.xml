@@ -4,6 +4,7 @@
 
     <item
         android:id="@+id/action_settings"
+        android:iconTint="#FDEAEC"
         android:title="Settings" />
 
     <item

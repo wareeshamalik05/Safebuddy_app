@@ -33,7 +33,9 @@ public class UserManager {
         SharedPreferences.Editor editor = prefs.edit();
         editor.putString("user_" + emailKey + "_name", profile.getFullName());
         editor.putString("user_" + emailKey + "_email", profile.getEmail().trim());
-        editor.putString("user_" + emailKey + "_password", profile.getPassword());
+        if (profile.getPassword() != null && !profile.getPassword().isEmpty()) {
+            editor.putString("user_" + emailKey + "_password", profile.getPassword());
+        }
         editor.putString("user_" + emailKey + "_guardian", profile.getGuardianName());
         editor.putString("user_" + emailKey + "_sos", profile.getSosContact());
         editor.apply();
@@ -93,10 +95,23 @@ public class UserManager {
 
         String name = prefs.getString("user_" + emailKey + "_name", "User");
         String email = prefs.getString("user_" + emailKey + "_email", emailKey);
+        String password = prefs.getString("user_" + emailKey + "_password", "");
         String guardian = prefs.getString("user_" + emailKey + "_guardian", "");
         String sos = prefs.getString("user_" + emailKey + "_sos", "");
 
-        return new UserProfile(name, email, "", guardian, sos);
+        return new UserProfile(name, email, password, guardian, sos);
+    }
+
+    public static boolean updatePasswordForLoggedInUser(Context context, String newPassword) {
+        SharedPreferences prefs = getPrefs(context);
+        String emailKey = prefs.getString(KEY_LOGGED_IN_EMAIL, null);
+        if (emailKey == null) {
+            return false;
+        }
+        SharedPreferences.Editor editor = prefs.edit();
+        editor.putString("user_" + emailKey + "_password", newPassword);
+        editor.apply();
+        return true;
     }
 
     public static List<EmergencyContact> getEmergencyContacts(Context context) {
@@ -108,9 +123,6 @@ public class UserManager {
             UserProfile profile = getLoggedInUserProfile(context);
             if (profile != null && profile.getGuardianName() != null && !profile.getGuardianName().isEmpty()) {
                 contacts.add(new EmergencyContact("1", profile.getGuardianName(), "Guardian", profile.getSosContact()));
-            } else {
-                contacts.add(new EmergencyContact("1", "Mom", "Parent", "+1234567890"));
-                contacts.add(new EmergencyContact("2", "Dad", "Parent", "+0987654321"));
             }
             saveEmergencyContacts(context, contacts);
         } else {
