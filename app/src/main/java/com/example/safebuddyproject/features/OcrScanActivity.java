@@ -28,6 +28,7 @@ public class OcrScanActivity extends AppCompatActivity {
     private TextView tvOcrResult;
     private Uri selectedImageUri;
     private ActivityResultLauncher<String> imagePickerLauncher;
+    private TextRecognizer textRecognizer;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,6 +55,8 @@ public class OcrScanActivity extends AppCompatActivity {
         Button btnSelectImage = findViewById(R.id.btnSelectImage);
         Button btnScanOcr = findViewById(R.id.btnScanOcr);
 
+        textRecognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+
         imagePickerLauncher = registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
             if (uri != null) {
                 selectedImageUri = uri;
@@ -63,7 +66,6 @@ public class OcrScanActivity extends AppCompatActivity {
         });
 
         btnSelectImage.setOnClickListener(v -> imagePickerLauncher.launch("image/*"));
-
         btnScanOcr.setOnClickListener(v -> processOcrImage());
     }
 
@@ -75,10 +77,8 @@ public class OcrScanActivity extends AppCompatActivity {
 
         try {
             InputImage image = InputImage.fromFilePath(this, selectedImageUri);
-            TextRecognizer recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
-
             tvOcrResult.setText("Processing image with Google ML Kit AI...");
-            recognizer.process(image)
+            textRecognizer.process(image)
                     .addOnSuccessListener(visionText -> {
                         String resultText = visionText.getText();
                         if (resultText != null && !resultText.trim().isEmpty()) {
@@ -95,5 +95,13 @@ public class OcrScanActivity extends AppCompatActivity {
         } catch (Exception e) {
             tvOcrResult.setText("Failed to load image: " + e.getLocalizedMessage());
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (textRecognizer != null) {
+            textRecognizer.close();
+        }
+        super.onDestroy();
     }
 }

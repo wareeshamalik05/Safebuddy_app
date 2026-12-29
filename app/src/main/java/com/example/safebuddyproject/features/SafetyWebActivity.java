@@ -88,7 +88,6 @@ public class SafetyWebActivity extends AppCompatActivity {
         }
         webView.loadUrl(targetUrl);
 
-        // Handle back button: navigate history if possible before closing
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
