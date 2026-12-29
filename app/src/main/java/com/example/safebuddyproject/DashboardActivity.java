@@ -36,6 +36,7 @@ import com.example.safebuddyproject.features.ReportAccidentActivity;
 import com.example.safebuddyproject.features.SafetyTipsActivity;
 import com.example.safebuddyproject.features.SafetyWebActivity;
 import com.example.safebuddyproject.features.SosActivity;
+import com.example.safebuddyproject.features.SosController;
 import com.example.safebuddyproject.ui.adapters.EmergencyContactAdapter;
 import com.example.safebuddyproject.ui.login.WelcomeActivity;
 import com.google.android.material.navigation.NavigationView;
@@ -79,14 +80,12 @@ public class DashboardActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0);
             return insets;
         });
-
         // Setup Navigation Drawer
         drawerLayout = findViewById(R.id.drawer_layout);
         NavigationView navigationView = findViewById(R.id.navigation_view);
         toggle = new ActionBarDrawerToggle(this, drawerLayout, toolbar, R.string.navigation_drawer_open, R.string.navigation_drawer_close);
         drawerLayout.addDrawerListener(toggle);
         toggle.syncState();
-
         navigationView.setNavigationItemSelectedListener(item -> {
             drawerLayout.closeDrawers();
             int id = item.getItemId();
@@ -124,10 +123,8 @@ public class DashboardActivity extends AppCompatActivity {
         tabLayout = findViewById(R.id.tab_layout);
         layoutDashboardTab = findViewById(R.id.layout_dashboard_tab);
         layoutContactsTab = findViewById(R.id.layout_contacts_tab);
-
         tabLayout.addTab(tabLayout.newTab().setText("Dashboard Hub"));
         tabLayout.addTab(tabLayout.newTab().setText("Emergency Contacts"));
-
         tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
@@ -139,14 +136,11 @@ public class DashboardActivity extends AppCompatActivity {
                     layoutContactsTab.setVisibility(View.VISIBLE);
                 }
             }
-
             @Override
             public void onTabUnselected(TabLayout.Tab tab) {}
-
             @Override
             public void onTabReselected(TabLayout.Tab tab) {}
         });
-
         // Restore tab state during rotation
         int savedTab = savedInstanceState != null ? savedInstanceState.getInt("selected_tab", 0) : 0;
         if (tabLayout.getTabAt(savedTab) != null) {
@@ -162,7 +156,7 @@ public class DashboardActivity extends AppCompatActivity {
         CardView cardSafetyWebPortal = findViewById(R.id.card_safety_web_portal);
         Button btnLogout = findViewById(R.id.btn_logout);
 
-        cardSos.setOnClickListener(v -> startActivity(new Intent(DashboardActivity.this, SosActivity.class)));
+        cardSos.setOnClickListener(v -> SosController.triggerSos(DashboardActivity.this));
         cardReportAccident.setOnClickListener(v -> startActivity(new Intent(DashboardActivity.this, ReportAccidentActivity.class)));
         cardSafetyTips.setOnClickListener(v -> startActivity(new Intent(DashboardActivity.this, SafetyTipsActivity.class)));
         cardEditProfile.setOnClickListener(v -> startActivity(new Intent(DashboardActivity.this, EditProfileActivity.class)));

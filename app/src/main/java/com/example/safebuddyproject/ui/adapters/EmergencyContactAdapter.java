@@ -18,36 +18,28 @@ import com.example.safebuddyproject.data.model.EmergencyContact;
 import java.util.List;
 
 public class EmergencyContactAdapter extends ArrayAdapter<EmergencyContact> {
-
     public interface OnPopupMenuItemClickListener {
         void onEditClick(EmergencyContact contact);
         void onDeleteClick(EmergencyContact contact);
     }
-
     private final OnPopupMenuItemClickListener listener;
-
     public EmergencyContactAdapter(@NonNull Context context, @NonNull List<EmergencyContact> contacts, OnPopupMenuItemClickListener listener) {
         super(context, 0, contacts);
         this.listener = listener;
     }
-
     @NonNull
     @Override
     public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
         if (convertView == null) {
             convertView = LayoutInflater.from(getContext()).inflate(R.layout.item_emergency_contact, parent, false);
         }
-
         EmergencyContact contact = getItem(position);
-
         TextView tvName = convertView.findViewById(R.id.tvContactName);
         TextView tvRelation = convertView.findViewById(R.id.tvContactRelation);
         ImageView btnPopupMenu = convertView.findViewById(R.id.btnPopupMenu);
-
         if (contact != null) {
             tvName.setText(contact.getName());
             tvRelation.setText(contact.getRelationship() + " • " + contact.getPhoneNumber());
-
             // Popup Menu implementation for individual items
             btnPopupMenu.setOnClickListener(v -> {
                 PopupMenu popupMenu = new PopupMenu(getContext(), v);
@@ -66,7 +58,6 @@ public class EmergencyContactAdapter extends ArrayAdapter<EmergencyContact> {
                 popupMenu.show();
             });
         }
-
         return convertView;
     }
 }

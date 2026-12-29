@@ -2,9 +2,6 @@ package com.example.safebuddyproject.data;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.net.ConnectivityManager;
-import android.net.Network;
-import android.net.NetworkCapabilities;
 
 import com.example.safebuddyproject.data.model.EmergencyContact;
 import com.example.safebuddyproject.data.model.UserProfile;
@@ -113,7 +110,6 @@ public class UserManager {
         editor.apply();
         return true;
     }
-
     public static List<EmergencyContact> getEmergencyContacts(Context context) {
         SharedPreferences prefs = getPrefs(context);
         String emailKey = prefs.getString(KEY_LOGGED_IN_EMAIL, "default_user");
@@ -136,7 +132,6 @@ public class UserManager {
         }
         return contacts;
     }
-
     public static void saveEmergencyContacts(Context context, List<EmergencyContact> contacts) {
         SharedPreferences prefs = getPrefs(context);
         String emailKey = prefs.getString(KEY_LOGGED_IN_EMAIL, "default_user");
@@ -149,33 +144,6 @@ public class UserManager {
             editor.putString("contact_" + emailKey + "_" + i + "_relation", c.getRelationship());
             editor.putString("contact_" + emailKey + "_" + i + "_phone", c.getPhoneNumber());
         }
-        editor.apply();
-    }
-
-    public static boolean isInternetAvailable(Context context) {
-        ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
-        if (cm != null) {
-            Network network = cm.getActiveNetwork();
-            if (network != null) {
-                NetworkCapabilities capabilities = cm.getNetworkCapabilities(network);
-                return capabilities != null && (
-                        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
-                        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
-                );
-            }
-        }
-        return false;
-    }
-
-    public static void saveOfflineSosRecord(Context context, String location, String timestamp) {
-        SharedPreferences prefs = getPrefs(context);
-        String emailKey = prefs.getString(KEY_LOGGED_IN_EMAIL, "default_user");
-        int offlineCount = prefs.getInt("offline_sos_count_" + emailKey, 0);
-        SharedPreferences.Editor editor = prefs.edit();
-        editor.putString("offline_sos_" + emailKey + "_" + offlineCount + "_loc", location);
-        editor.putString("offline_sos_" + emailKey + "_" + offlineCount + "_time", timestamp);
-        editor.putInt("offline_sos_count_" + emailKey, offlineCount + 1);
         editor.apply();
     }
 }

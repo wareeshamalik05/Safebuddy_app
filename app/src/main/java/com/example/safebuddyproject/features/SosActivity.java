@@ -8,8 +8,11 @@ import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.CountDownTimer;
+import android.telephony.SmsManager;
+import android.text.TextUtils;
 import android.view.View;
 import android.widget.Toast;
 
@@ -33,23 +36,25 @@ import com.google.android.gms.maps.OnMapReadyCallback;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.MarkerOptions;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * SOS screen: 5-second cancellable countdown, real GPS location (no Google Maps key needed),
- * then opens an SMS to ALL emergency contacts with the location link.
+ * SOS screen: 5-second cancellable countdown, real GPS location,
+ * automatic SMS dispatch to all contacts, and direct automatic call using Intent.ACTION_CALL.
  */
 public class SosActivity extends AppCompatActivity implements OnMapReadyCallback {
 
     private static final int REQ_LOCATION = 101;
+    private static final int REQ_SOS_PERMS = 102;
 
     private ActivitySosBinding binding;
     private CountDownTimer countDownTimer;
     private boolean isSosActive = false;
     private UserProfile userProfile;
 
-    // Last known GPS position (hasLocation = false until we get one)
+    // Last known GPS position
     private boolean hasLocation = false;
     private double latitude;
     private double longitude;
@@ -69,11 +74,72 @@ public class SosActivity extends AppCompatActivity implements OnMapReadyCallback
             return insets;
         });
 
-        // Initialize MapView
-        binding.mapView.onCreate(savedInstanceState);
-        binding.mapView.getMapAsync(this);
+        // Initialize MapView safely
+        try {
+            binding.mapView.onCreate(savedInstanceState);
+            binding.mapView.getMapAsync(this);
+        } catch (Exception e) {
+            if (binding.mapView != null) {
+                binding.mapView.setVisibility(View.GONE);
+            }
+        }
 
         // Load guardian info saved at registration
+        loadGuardianInfo();
+
+        // Request permissions early so user is prepared
+        requestSosPermissionsIfNeeded();
+
+        // Location: fetch now, and again whenever the status text is tapped
+        fetchLocation();
+        binding.tvLocationStatus.setOnClickListener(v -> fetchLocation());
+
+        if (binding.btnOpenMap != null) {
+            binding.btnOpenMap.setOnClickListener(v -> openInMaps());
+        }
+
+        binding.btnTriggerSos.setOnClickListener(v -> {
+            if (!isSosActive) {
+                startSosCountdown();
+            }
+        });
+
+        binding.btnCancelSos.setOnClickListener(v -> cancelSosCountdown());
+
+        // Call guardian (automatic call using ACTION_CALL if permitted, fallback to DIAL)
+        binding.btnCallGuardian.setOnClickListener(v -> {
+            String phone = getValidSosContactNumber();
+            if (phone != null && !phone.isEmpty()) {
+                try {
+                    if (hasPermission(Manifest.permission.CALL_PHONE)) {
+                        Intent callIntent = new Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(phone)));
+                        startActivity(callIntent);
+                    } else {
+                        requestSosPermissionsIfNeeded();
+                        Intent intent = new Intent(Intent.ACTION_DIAL);
+                        intent.setData(Uri.parse("tel:" + Uri.encode(phone)));
+                        startActivity(intent);
+                    }
+                } catch (Exception e) {
+                    Toast.makeText(this, "Could not initiate call: " + e.getLocalizedMessage(), Toast.LENGTH_SHORT).show();
+                }
+            } else {
+                Toast.makeText(this, "No guardian phone number saved. Please update in Edit Profile.", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        // SMS guardian only
+        binding.btnSmsGuardian.setOnClickListener(v -> {
+            String phone = getValidSosContactNumber();
+            if (phone != null && !phone.isEmpty()) {
+                openSmsComposer(phone);
+            } else {
+                Toast.makeText(this, "No guardian contact saved. Please update in Edit Profile.", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void loadGuardianInfo() {
         userProfile = UserManager.getLoggedInUserProfile(this);
         if (userProfile != null) {
             String name = userProfile.getGuardianName() != null && !userProfile.getGuardianName().isEmpty()
@@ -86,40 +152,21 @@ public class SosActivity extends AppCompatActivity implements OnMapReadyCallback
             binding.tvGuardianName.setText("Guardian: None saved");
             binding.tvGuardianPhone.setText("Phone: None saved");
         }
+    }
 
-        // Location: fetch now, and again whenever the status text is tapped
-        fetchLocation();
-        binding.tvLocationStatus.setOnClickListener(v -> fetchLocation());
-
-        binding.btnOpenMap.setOnClickListener(v -> openInMaps());
-
-        binding.btnTriggerSos.setOnClickListener(v -> {
-            if (!isSosActive) {
-                startSosCountdown();
+    private String getValidSosContactNumber() {
+        if (userProfile != null && userProfile.getSosContact() != null && !userProfile.getSosContact().trim().isEmpty()) {
+            return userProfile.getSosContact().trim();
+        }
+        List<EmergencyContact> contacts = UserManager.getEmergencyContacts(this);
+        if (contacts != null && !contacts.isEmpty()) {
+            for (EmergencyContact c : contacts) {
+                if (c.getPhoneNumber() != null && !c.getPhoneNumber().trim().isEmpty()) {
+                    return c.getPhoneNumber().trim();
+                }
             }
-        });
-
-        binding.btnCancelSos.setOnClickListener(v -> cancelSosCountdown());
-
-        // Call guardian (opens the dialer; the user presses call)
-        binding.btnCallGuardian.setOnClickListener(v -> {
-            if (userProfile != null && userProfile.getSosContact() != null && !userProfile.getSosContact().isEmpty()) {
-                Intent intent = new Intent(Intent.ACTION_DIAL);
-                intent.setData(Uri.parse("tel:" + userProfile.getSosContact()));
-                startActivity(intent);
-            } else {
-                Toast.makeText(this, "No guardian phone number saved. Please update in Edit Profile.", Toast.LENGTH_SHORT).show();
-            }
-        });
-
-        // SMS guardian only
-        binding.btnSmsGuardian.setOnClickListener(v -> {
-            if (userProfile != null && userProfile.getSosContact() != null && !userProfile.getSosContact().isEmpty()) {
-                openSmsComposer(userProfile.getSosContact());
-            } else {
-                Toast.makeText(this, "No guardian contact saved. Please update in Edit Profile.", Toast.LENGTH_SHORT).show();
-            }
-        });
+        }
+        return null;
     }
 
     // ---------------------------------------------------------------- location
@@ -160,7 +207,7 @@ public class SosActivity extends AppCompatActivity implements OnMapReadyCallback
             updateMapLocation();
         } else {
             hasLocation = false;
-            binding.tvLocationStatus.setText("No GPS fix yet. Turn on Location and tap here to retry.");
+            binding.tvLocationStatus.setText("No GPS fix yet. Location optional (SOS will send without GPS).");
         }
     }
 
@@ -177,6 +224,28 @@ public class SosActivity extends AppCompatActivity implements OnMapReadyCallback
             } else {
                 binding.tvLocationStatus.setText("Location permission denied. Alerts will be sent without GPS.");
             }
+        }
+    }
+
+    private boolean hasPermission(String permission) {
+        return ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void requestSosPermissionsIfNeeded() {
+        List<String> needed = new ArrayList<>();
+        if (!hasPermission(Manifest.permission.SEND_SMS)) {
+            needed.add(Manifest.permission.SEND_SMS);
+        }
+        if (!hasPermission(Manifest.permission.CALL_PHONE)) {
+            needed.add(Manifest.permission.CALL_PHONE);
+        }
+        if (!hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)) {
+            needed.add(Manifest.permission.ACCESS_FINE_LOCATION);
+        }
+        if (!needed.isEmpty()) {
+            try {
+                ActivityCompat.requestPermissions(this, needed.toArray(new String[0]), REQ_SOS_PERMS);
+            } catch (Exception ignored) {}
         }
     }
 
@@ -209,10 +278,12 @@ public class SosActivity extends AppCompatActivity implements OnMapReadyCallback
 
     private void updateMapLocation() {
         if (googleMapInstance != null) {
-            LatLng currentLoc = hasLocation ? new LatLng(latitude, longitude) : new LatLng(37.7749, -122.4194);
-            googleMapInstance.clear();
-            googleMapInstance.addMarker(new MarkerOptions().position(currentLoc).title("Current Emergency Location"));
-            googleMapInstance.moveCamera(CameraUpdateFactory.newLatLngZoom(currentLoc, 15f));
+            try {
+                LatLng currentLoc = hasLocation ? new LatLng(latitude, longitude) : new LatLng(37.7749, -122.4194);
+                googleMapInstance.clear();
+                googleMapInstance.addMarker(new MarkerOptions().position(currentLoc).title("Current Emergency Location"));
+                googleMapInstance.moveCamera(CameraUpdateFactory.newLatLngZoom(currentLoc, 15f));
+            } catch (Exception ignored) {}
         }
     }
 
@@ -224,30 +295,99 @@ public class SosActivity extends AppCompatActivity implements OnMapReadyCallback
     }
 
     private void openSmsComposer(String numbers) {
-        Intent intent = new Intent(Intent.ACTION_SENDTO);
-        intent.setData(Uri.parse("smsto:" + Uri.encode(numbers, ";,+")));
-        intent.putExtra("sms_body", buildSosMessage());
         try {
+            Intent intent = new Intent(Intent.ACTION_SENDTO);
+            intent.setData(Uri.parse("smsto:" + Uri.encode(numbers, ";,+")));
+            intent.putExtra("sms_body", buildSosMessage());
             startActivity(intent);
         } catch (ActivityNotFoundException e) {
             Toast.makeText(this, "No SMS app found on this device.", Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not open SMS composer: " + e.getLocalizedMessage(), Toast.LENGTH_SHORT).show();
         }
     }
 
-    /** All saved emergency contacts, joined with ';' so one SMS goes to everyone. */
-    private String allContactNumbers() {
-        StringBuilder sb = new StringBuilder();
+    private List<String> allContactNumberList() {
+        List<String> numbers = new ArrayList<>();
         List<EmergencyContact> contacts = UserManager.getEmergencyContacts(this);
         for (EmergencyContact c : contacts) {
             if (c.getPhoneNumber() != null && !c.getPhoneNumber().trim().isEmpty()) {
-                if (sb.length() > 0) sb.append(";");
-                sb.append(c.getPhoneNumber().trim());
+                numbers.add(c.getPhoneNumber().trim());
             }
         }
-        if (sb.length() == 0 && userProfile != null && userProfile.getSosContact() != null) {
-            sb.append(userProfile.getSosContact());
+        if (numbers.isEmpty() && userProfile != null && userProfile.getSosContact() != null
+                && !userProfile.getSosContact().trim().isEmpty()) {
+            numbers.add(userProfile.getSosContact().trim());
         }
-        return sb.toString();
+        return numbers;
+    }
+
+    private int sendSosSmsToAll(List<String> numbers) {
+        try {
+            SmsManager sms = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                    ? getSystemService(SmsManager.class) : SmsManager.getDefault();
+            String message = buildSosMessage();
+            int sent = 0;
+            for (String number : numbers) {
+                try {
+                    ArrayList<String> parts = sms.divideMessage(message);
+                    sms.sendMultipartTextMessage(number, null, parts, null, null);
+                    sent++;
+                } catch (Exception e) {
+                    // Ignore individual failure, continue to others
+                }
+            }
+            return sent;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private void dispatchSosAlert() {
+        List<String> numbers = allContactNumberList();
+        if (numbers.isEmpty()) {
+            Toast.makeText(this, "No emergency contacts saved. Please add an emergency contact on the dashboard.", Toast.LENGTH_LONG).show();
+            binding.btnTriggerSos.setEnabled(true);
+            isSosActive = false;
+            return;
+        }
+
+        // 1. Automatically send SMS to saved contacts
+        if (hasPermission(Manifest.permission.SEND_SMS)) {
+            try {
+                int sent = sendSosSmsToAll(numbers);
+                if (sent > 0) {
+                    Toast.makeText(this, "🚨 Emergency SMS successfully sent to " + sent + " contact(s).", Toast.LENGTH_LONG).show();
+                } else {
+                    openSmsComposer(TextUtils.join(";", numbers));
+                }
+            } catch (Exception e) {
+                openSmsComposer(TextUtils.join(";", numbers));
+            }
+        } else {
+            openSmsComposer(TextUtils.join(";", numbers));
+        }
+
+        // 2. Automatically initiate phone call using ACTION_CALL (directly calls without dialer screen) to primary contact
+        String primaryNumber = numbers.get(0);
+        if (primaryNumber != null && !primaryNumber.trim().isEmpty()) {
+            try {
+                if (hasPermission(Manifest.permission.CALL_PHONE)) {
+                    Intent callIntent = new Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(primaryNumber)));
+                    startActivity(callIntent);
+                    Toast.makeText(this, "📞 Automatically initiating emergency call to " + primaryNumber, Toast.LENGTH_SHORT).show();
+                } else {
+                    requestSosPermissionsIfNeeded();
+                    Intent dialIntent = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(primaryNumber)));
+                    startActivity(dialIntent);
+                }
+            } catch (Exception e) {
+                try {
+                    Intent dialIntent = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(primaryNumber)));
+                    startActivity(dialIntent);
+                } catch (Exception ignored) {}
+            }
+        }
     }
 
     // --------------------------------------------------------------- countdown
@@ -257,6 +397,7 @@ public class SosActivity extends AppCompatActivity implements OnMapReadyCallback
         binding.btnCancelSos.setVisibility(View.VISIBLE);
         binding.btnTriggerSos.setEnabled(false);
         fetchLocation(); // refresh GPS just before sending
+        requestSosPermissionsIfNeeded();
 
         countDownTimer = new CountDownTimer(5000, 1000) {
             @Override
@@ -276,12 +417,7 @@ public class SosActivity extends AppCompatActivity implements OnMapReadyCallback
                 ReportStore.add(SosActivity.this, "SOS Alert", "Critical", locationLink(),
                         "SOS triggered from the SOS screen.");
 
-                String numbers = allContactNumbers();
-                if (numbers.isEmpty()) {
-                    Toast.makeText(SosActivity.this, "No emergency contacts saved. Add one on the dashboard.", Toast.LENGTH_LONG).show();
-                } else {
-                    openSmsComposer(numbers);
-                }
+                dispatchSosAlert();
             }
         }.start();
     }
@@ -300,20 +436,27 @@ public class SosActivity extends AppCompatActivity implements OnMapReadyCallback
     @Override
     protected void onResume() {
         super.onResume();
+        loadGuardianInfo();
         fetchLocation();
-        binding.mapView.onResume();
+        try {
+            binding.mapView.onResume();
+        } catch (Exception ignored) {}
     }
 
     @Override
     protected void onPause() {
-        binding.mapView.onPause();
+        try {
+            binding.mapView.onPause();
+        } catch (Exception ignored) {}
         super.onPause();
     }
 
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
-        binding.mapView.onSaveInstanceState(outState);
+        try {
+            binding.mapView.onSaveInstanceState(outState);
+        } catch (Exception ignored) {}
     }
 
     @Override
@@ -321,13 +464,17 @@ public class SosActivity extends AppCompatActivity implements OnMapReadyCallback
         if (countDownTimer != null) {
             countDownTimer.cancel();
         }
-        binding.mapView.onDestroy();
+        try {
+            binding.mapView.onDestroy();
+        } catch (Exception ignored) {}
         super.onDestroy();
     }
 
     @Override
     public void onLowMemory() {
         super.onLowMemory();
-        binding.mapView.onLowMemory();
+        try {
+            binding.mapView.onLowMemory();
+        } catch (Exception ignored) {}
     }
 }
