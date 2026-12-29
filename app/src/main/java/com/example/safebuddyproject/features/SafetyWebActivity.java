@@ -84,7 +84,7 @@ public class SafetyWebActivity extends AppCompatActivity {
 
         String targetUrl = getIntent().getStringExtra("url");
         if (targetUrl == null || targetUrl.isEmpty()) {
-            targetUrl = "https://www.ready.gov/safety-tips";
+            targetUrl = "https://www.google.com/";
         }
         webView.loadUrl(targetUrl);
 
